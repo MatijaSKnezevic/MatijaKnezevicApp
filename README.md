@@ -48,3 +48,20 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- 
+  app/
+  │
+  ├── _layout.tsx                ✅ Root Stack (Auth + Modal)
+  │
+  ├── welcome.tsx
+  ├── login.tsx
+  ├── signup.tsx
+  │
+  ├── add-[id].tsx               ✅ MODAL (Add Task)
+  │
+  └── (tabs)/                    ✅ TAB NAVIGATOR
+  │
+  ├── _layout.tsx
+  ├── index.tsx              ✅ Home (Task list)
+  ├── profile.tsx            ✅ My Account
+  └── settings.tsx 

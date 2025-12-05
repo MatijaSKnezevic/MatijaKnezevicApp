@@ -1,98 +1,143 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import {View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput, StyleSheet} from "react-native";
+import {Redirect, useLocalSearchParams, useRouter} from "expo-router";
+import {SafeAreaView} from "react-native-safe-area-context";
+import {useAuth} from "@/context/AuthContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {useTasks} from "@/hooks/useTask";
+import {useEffect, useMemo, useState} from "react";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function Home() {
+  const router = useRouter();
+  const {signOut} = useAuth()
+    const {loading, fetchTasks, tasks} = useTasks();
+  const [search, setSearch] = useState("");
+  const [filterTasks, setFilter] = useState<"all" | "active" | "completed">("all");
 
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
+  const filteredTasks = useMemo(() => {
+      return tasks
+      .filter((t) =>
+      t.title.toLowerCase().includes(search.toLowerCase()))
+      .filter (t =>
+            filterTasks === 'all' ? true:
+            filterTasks === 'active' ? !t.completed:
+            filterTasks === 'completed' ? t.completed : true
+          )
+
+
+      }, [tasks, filterTasks, search]);
+
+
+
+    const params = useLocalSearchParams();
+
+    useEffect(() => {
+        if (params.refresh || params.completed){
+            fetchTasks();
+        }
+    }, []);
+
+    const handleSignOut = async () => {
+      await signOut();
+      router.replace("/welcome");
+    }
+
+
+    return (
+      <SafeAreaView style={styles.container}>
+
+
+          <Text style={styles.title}>
+              My Tasks
+          </Text>
+
+              <TextInput
+                style={styles.search}
+                placeholder="Search..."
+                value={search}
+                onChangeText={setSearch}
+
               />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+          <View style={styles.filterRow}>
+              <FilterButton  text="All" active={filterTasks==="all"} onPress={()=>setFilter("all") }/>
+              <FilterButton  text="Active" active={filterTasks==="active"} onPress={()=>setFilter("active") }/>
+              <FilterButton  text="Completed" active={filterTasks==="completed"} onPress={()=>setFilter("completed") }/>
+          </View>
+
+          {loading ? (
+              <ActivityIndicator size="large" style={{ marginTop: 30 }} />
+          ) : (
+              <FlatList
+                  data={filteredTasks}
+                  keyExtractor={(item) => item.id}
+                  onRefresh={fetchTasks}
+                  refreshing={loading}
+                  ListEmptyComponent={<Text style={styles.emptyComponent}>There's no more tasks</Text>}
+                  renderItem={({ item }) => (
+                      <TouchableOpacity
+                          style={styles.card}
+                          onPress={() => router.push(`/task/${item.id}`)}
+                      >
+                          <Text style={styles.cardTitle}>{item.title}</Text>
+                          {item.completed && <Text style={{ color: "green" }}>Completed ✔</Text>}
+                      </TouchableOpacity>
+                  )}
+              />
+          )}
+
+
+          <TouchableOpacity
+              onPress={() => router.push("/modal-add-task")}
+              style={styles.addBtn}
+          >
+              <Text style={styles.addText}>+</Text>
+          </TouchableOpacity>
+
+      </SafeAreaView>
+    );
+}
+
+function FilterButton({ text, active, onPress }:any) {
+    return (
+        <TouchableOpacity onPress={onPress} style={[styles.filterBtn, active && styles.filterActive]}>
+            <Text style={[styles.filterText, active && styles.filterTextActive]}>{text}</Text>
+        </TouchableOpacity>
+    );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+    container:{ flex:1, padding:20 },
+    title:{ fontSize:26, fontWeight:"bold", marginBottom:10 },
+
+    search:{
+        borderWidth:1,
+        borderColor:"#ccc",
+        borderRadius:10,
+        padding:12,
+        marginBottom:12,
+        fontSize:16
+    },
+    emptyComponent: {
+        opacity:0.6, textAlign:"center", marginTop:30
+    },
+    card:{
+        backgroundColor:"#e5e7eb",
+        padding:15,
+        borderRadius:10,
+        marginBottom:10
+    },
+    cardTitle:{ fontSize:18, fontWeight:"600" },
+    done:{ color:"green", marginTop:2 },
+
+    addBtn:{
+        position:"absolute", right:20, bottom:20,
+        backgroundColor:"#2563eb", borderRadius:50,
+        paddingVertical:15, paddingHorizontal:20
+    },
+    addText:{ color:"#fff", fontSize:22, fontWeight:"bold" },
+    filterRow:{ flexDirection:"row", gap:10, marginBottom:10 },
+    filterBtn:{ paddingVertical:8, paddingHorizontal:14, borderRadius:8, backgroundColor:"#ddd" },
+    filterActive:{ backgroundColor:"#2563eb" },
+    filterText:{ fontSize:14, color:"#000" },
+    filterTextActive:{ color:"#fff", fontWeight:"600" },
 });

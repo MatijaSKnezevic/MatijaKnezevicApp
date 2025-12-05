@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MatijaKnezevicApp",
+    "name": "Task by Matija",
     "slug": "MatijaKnezevicApp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.matija7.MatijaKnezevicApp"
     },
     "web": {
       "output": "static",
@@ -43,6 +44,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "58fd1b61-3662-4c60-a566-4bc116b4609d"
+      }
+    },
+    "owner": "matija7"
   }
 }
